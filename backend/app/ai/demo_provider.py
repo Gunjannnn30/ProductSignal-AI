@@ -352,16 +352,18 @@ class DemoAIProvider(BaseAIProvider):
             tok for tok in re.findall(r"[a-z0-9]+", low)
             if len(tok) >= 3 and tok not in STOPWORDS
         ]
+        hash_start = min(12, dim // 2)
+        hash_span = max(1, dim - hash_start)
         for tok in tokens:
             h = int(hashlib.blake2b(tok.encode("utf-8"), digest_size=8).hexdigest(), 16)
-            slot = 16 + (h % max(1, dim - 16))
+            slot = hash_start + (h % hash_span)
             sign = 1.0 if ((h >> 8) & 1) == 0 else -1.0
             vec[slot] += sign * 0.55
 
         for a, b in zip(tokens, tokens[1:], strict=False):
             bg = f"{a}_{b}"
             h = int(hashlib.blake2b(bg.encode("utf-8"), digest_size=8).hexdigest(), 16)
-            slot = 16 + (h % max(1, dim - 16))
+            slot = hash_start + (h % hash_span)
             sign = 1.0 if ((h >> 8) & 1) == 0 else -1.0
             vec[slot] += sign * 0.7
 
