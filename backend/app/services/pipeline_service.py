@@ -24,6 +24,9 @@ from app.models.product import Insight
 from app.schemas.domain import ThemeFeedbackItem, ThemeOut
 from app.services.audit import log_audit_event
 
+# How many missing embeddings one clustering call will backfill before returning early.
+EMBED_BACKFILL_BATCH = 40
+
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:
     if len(a) != len(b) or not a:
@@ -311,12 +314,15 @@ def run_clustering_pipeline(
                 active_emb_by_fb[fb.id] = emb
                 break
 
-    # 1. Embed feedback lacking embeddings for the active model version
+    # 1. Embed feedback lacking embeddings for the active model version.
+    # Providers cap batch size and per-minute request counts (Gemini allows 100 of each),
+    # so backfill a bounded slice per call and let the caller pace the remainder.
     missing = [fb for fb in feedback_items if fb.id not in active_emb_by_fb]
     if missing:
-        texts = [fb.feedback_text for fb in missing]
+        batch = missing[:EMBED_BACKFILL_BATCH]
+        texts = [fb.feedback_text for fb in batch]
         embed_res = provider.embed_texts(texts)
-        if len(embed_res.vectors) != len(missing):
+        if len(embed_res.vectors) != len(batch):
             raise bad_request("Embedding provider returned mismatched vector count.")
         expected_dim = len(embed_res.vectors[0]) if embed_res.vectors else 0
         if expected_dim == 0 or any(len(v) != expected_dim for v in embed_res.vectors):
@@ -324,7 +330,7 @@ def run_clustering_pipeline(
                 "Embedding provider returned empty or inconsistent vector dimensions.",
                 code="embedding_dimension_mismatch",
             )
-        for fb, vec in zip(missing, embed_res.vectors, strict=False):
+        for fb, vec in zip(batch, embed_res.vectors, strict=False):
             emb = FeedbackEmbedding(
                 workspace_id=workspace_id,
                 feedback_id=fb.id,
@@ -344,6 +350,9 @@ def run_clustering_pipeline(
             output_ref=f"{len(embed_res.vectors)}_vectors",
         )
         db.flush()
+        db.commit()
+        if len(missing) > len(batch):
+            return []
 
     # Validate uniform vector dimensions across all active-model embeddings
     dims_seen = {len(e.vector) for e in active_emb_by_fb.values()}

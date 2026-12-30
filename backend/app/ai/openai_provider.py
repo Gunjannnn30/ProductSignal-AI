@@ -31,6 +31,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
         model_name: str,
         embedding_model_name: str,
         base_url: str | None = None,
+        embedding_dimensions: int | None = None,
         prompt_version: str = "v1.0.0",
         max_retries: int = 2,
         input_cost_per_1m: float | None = None,
@@ -48,6 +49,7 @@ class OpenAICompatibleProvider(BaseAIProvider):
             else f"{provider_name}/{embedding_model_name}"
         )
         self._raw_embedding_model_name = embedding_model_name
+        self.embedding_dimensions = embedding_dimensions
         self.is_demo = False
         self.max_retries = max_retries
         self.input_cost_per_1m = input_cost_per_1m
@@ -145,8 +147,14 @@ class OpenAICompatibleProvider(BaseAIProvider):
         vectors: list[list[float]] = []
         in_tok: int | None = None
         for start in range(0, len(texts), 100):
+            extra: dict[str, Any] = {}
+            if self.embedding_dimensions:
+                extra["dimensions"] = self.embedding_dimensions
             response = self.client.embeddings.create(
-                model=self._raw_embedding_model_name, input=texts[start : start + 100], timeout=60.0
+                model=self._raw_embedding_model_name,
+                input=texts[start : start + 100],
+                timeout=60.0,
+                **extra,
             )
             vectors.extend(list(item.embedding) for item in response.data)
             if response.usage and response.usage.prompt_tokens:
