@@ -5,7 +5,9 @@
 > **An end-to-end AI-powered product intelligence platform that transforms raw, messy customer feedback into structured classifications, semantic themes, evidence-backed product insights, transparent RICE feature priorities, editable versioned PRDs, and persisted product roadmaps.**
 
 - **GitHub Repository:** [https://github.com/Gunjannnn30/ProductSignal-AI](https://github.com/Gunjannnn30/ProductSignal-AI)
-- **Live Public Deployment:** [productsignal-web.vercel.app](https://productsignal-web.vercel.app) — Next.js frontend + FastAPI API on Vercel, PostgreSQL with `pgvector` on Neon (free tier, demo AI mode), pre-loaded with a seeded synthetic demo workspace. See [Deployment Status](#deployment-status--native-hosting-guide).
+- **Live app:** [productsignal-web.vercel.app](https://productsignal-web.vercel.app) · **Live API:** [productsignal-api.vercel.app](https://productsignal-api.vercel.app)
+- **What runs it:** a Next.js frontend and a FastAPI API on two Vercel Hobby projects, Neon Postgres with `pgvector` on the free plan (provisioned through the Vercel Marketplace), and Google Gemini called through its OpenAI-compatible endpoint: `gemini-helium` for classification, insights and PRDs, `gemini-embedding-001` at 768 dimensions for embeddings. Free tier, no billing, no card.
+- **Demo login:** `demo@productsignal.local` / `DemoPassword123!` — the login page has a one-click **Fill demo credentials** button.
 - **Author:** Gunjan Jain — Computer Science Undergraduate specializing in AI & Data Science
 - **Target Roles:** Generative AI Developer · Applied AI Engineer · Technical Product Manager · AI Product Manager
 
@@ -14,22 +16,24 @@
 ## Table of Contents
 
 1. [Why I Made This Project](#why-i-made-this-project)
-2. [Screenshots (Live Seeded Synthetic Demo)](#screenshots-live-seeded-synthetic-demo)
-3. [What Problem ProductSignal AI Solves](#what-problem-productsignal-ai-solves)
-4. [End-to-End Architecture & Workflow](#end-to-end-architecture--workflow)
-5. [Detailed Tech Stack Breakdown](#detailed-tech-stack-breakdown)
-6. [Deep Dive: Minor Implementation Details & Design Decisions](#deep-dive-minor-implementation-details--design-decisions)
-7. [Glossary of Technical & Product Terms](#glossary-of-technical--product-terms)
-8. [Evaluation Methodology & Actual Measured Results](#evaluation-methodology--actual-measured-results)
-9. [Verified CI & Test Results](#verified-ci--test-results)
-10. [Local Setup (Windows PowerShell & Linux/macOS)](#local-setup-windows-powershell--linuxmacos)
-11. [Environment Variables Explained](#environment-variables-explained)
-12. [Deployment Status & Native Hosting Guide](#deployment-status--native-hosting-guide)
-13. [Security, Privacy & Safety Controls](#security-privacy--safety-controls)
-14. [Product Management Portfolio Docs](#product-management-portfolio-docs)
-15. [Frequently Asked Questions (FAQ)](#frequently-asked-questions-faq)
-16. [Known Limitations & Roadmap](#known-limitations--roadmap)
-17. [References & Attribution](#references--attribution)
+2. [What Is Live Right Now](#what-is-live-right-now)
+3. [Screenshots (Live Seeded Synthetic Demo)](#screenshots-live-seeded-synthetic-demo)
+4. [What Problem ProductSignal AI Solves](#what-problem-productsignal-ai-solves)
+5. [End-to-End Architecture & Workflow](#end-to-end-architecture--workflow)
+6. [Detailed Tech Stack Breakdown](#detailed-tech-stack-breakdown)
+7. [Deep Dive: Minor Implementation Details & Design Decisions](#deep-dive-minor-implementation-details--design-decisions)
+8. [Glossary of Technical & Product Terms](#glossary-of-technical--product-terms)
+9. [Evaluation Methodology & Actual Measured Results](#evaluation-methodology--actual-measured-results)
+10. [Verified CI & Test Results](#verified-ci--test-results)
+11. [Local Setup (Windows PowerShell & Linux/macOS)](#local-setup-windows-powershell--linuxmacos)
+12. [Environment Variables Explained](#environment-variables-explained)
+13. [Deployment Status & How It Is Hosted](#deployment-status--how-it-is-hosted)
+14. [Security, Privacy & Safety Controls](#security-privacy--safety-controls)
+15. [Product Management Portfolio Docs](#product-management-portfolio-docs)
+16. [Skills This Project Demonstrates](#skills-this-project-demonstrates)
+17. [Frequently Asked Questions (FAQ)](#frequently-asked-questions-faq)
+18. [Known Limitations & Roadmap](#known-limitations--roadmap)
+19. [References & Attribution](#references--attribution)
 
 ---
 
@@ -46,6 +50,26 @@ I built **ProductSignal AI** to bridge both worlds in one cohesive, production-m
 2. **To prove real AI engineering discipline:** Anyone can call an LLM API once and print text. Building an AI system teams can actually *trust* requires structured schema validation (Pydantic), prompt-injection framing, verbatim quote verification (preventing fabricated customer quotes), model-version-isolated vector embeddings, deterministic fallbacks for zero-key reproducibility, human-in-the-loop review, latency/correction-rate telemetry, and reproducible held-out evaluation scripts.
 3. **To prove real product management rigor:** Features are only useful inside a decision workflow. ProductSignal AI connects raw customer evidence → *observed facts vs. AI suggestions* → transparent **RICE prioritization** → a **14-section versioned PRD** requiring human approval → a **Now / Next / Later roadmap** → real analytics, backed by a full `product/` folder containing its own PRD, personas, competitor analysis, interview guide, metrics definitions, decision log, case study, and pilot plan.
 4. **To be radically honest:** Rather than faking benchmark accuracy, inventing user interviews, or hiding demo rules behind "AI" labels, every synthetic record, demo output, skipped test, and unmeasured metric is explicitly labeled.
+
+---
+
+## What Is Live Right Now
+
+Read straight from the live deployment on 30 December 2026 (`/ready`, `/api/v1/analytics/overview`, `/api/v1/ai/metrics`):
+
+| Thing | Live state |
+|---|---|
+| Feedback records | **109**, all 109 classified and all 109 embedded |
+| Themes | **4**, built by real clustering over the stored embeddings — not the 11 placeholder themes the seed file creates |
+| Evidence-backed insights | **8** (3 approved, 5 waiting on review) |
+| RICE-scored feature proposals | **6** |
+| Versioned PRDs | **2** |
+| Roadmap items | **6** (2 Now, 2 Next, 2 Later) |
+| AI provider | The OpenAI-compatible client pointed at Gemini. Recent job records read `provider: openai`, `model: gemini-helium`, `is_demo: false` |
+| Embeddings | `openai/gemini-embedding-001`, 768 dimensions |
+| Database | `/ready` returns `{"status":"ready","database":"ok (postgresql)"}` |
+
+The 109 records are synthetic and were written by the local deterministic provider when the workspace was seeded, so their own `model_name` still says `demo-deterministic-v1` and the UI marks them as demo output. Everything you run on the live app now — classify, cluster, insight, PRD — goes to Gemini. Demo mode still exists and is what runs when no key is configured.
 
 ---
 
@@ -98,7 +122,7 @@ flowchart LR
     API["FastAPI REST API<br/>Python 3.11 · Pydantic v2"]
     SVC["Domain Services<br/>Auth · Feedback · Pipeline · Product · Analytics"]
     DB[("PostgreSQL 16 + pgvector<br/>(SQLite fallback locally)")]
-    AI["AI Provider Interface<br/>demo | openai | local"]
+    AI["AI Provider Interface<br/>Gemini via OpenAI-compatible API · demo fallback · local"]
     OBS["Observability<br/>ai_jobs · ai_traces · optional Langfuse"]
 
     Browser -- "First-party HttpOnly Cookie + CSRF" --> FE
@@ -119,7 +143,7 @@ flowchart TD
     B --> C["SHA-256 Content Hash Deduplication"]
     C --> D["AIJob: Classification (Pydantic Schema + Untrusted-Data Delimiters)"]
     D --> E["Verbatim Evidence Excerpt Substring Verification"]
-    E --> F["Embeddings (Model-Version & Provider Isolated)"]
+    E --> F["Embeddings — gemini-embedding-001, 768d, batched and paced (Model & Provider Isolated)"]
     F --> G["Greedy Cosine-Centroid Clustering (+ Manual Merge / Split)"]
     G --> H["Evidence-Backed Insights (Observed Facts vs. AI Suggestions)"]
     H --> I{"Human PM Review"}
@@ -176,8 +200,9 @@ Every dependency was chosen intentionally — not just because it is popular. He
 
 | Technology | Version | Role in This Project | Why Chosen / Alternatives Considered |
 |---|---|---|---|
-| **OpenAI Python SDK** | `>=1.45` | Powers both `openai` and `local` (Ollama / vLLM / LM Studio via `AI_BASE_URL`) providers using `beta.chat.completions.parse` for schema-guaranteed structured outputs and `embeddings.create` for vector generation. | One official, battle-tested SDK covers both hosted OpenAI and self-hosted OpenAI-compatible inference servers with bounded timeouts (`30s` / `45s`) and retries. |
-| **Demo AI Provider** | Custom (`demo_provider.py`) | Default zero-key deterministic classifier, 128-dim semantic concept hash embedder (`blake2b`), insight drafter, and 14-section PRD generator. | Enables end-to-end demos and deterministic CI tests without paid API keys; **always flagged `is_demo=True`** so it is never confused with a live LLM. |
+| **Google Gemini (the live provider)** | `gemini-helium` (text) · `gemini-embedding-001` (768d) | What the deployed app actually calls. Gemini exposes an OpenAI-compatible endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`), so `AI_PROVIDER=openai` plus `AI_BASE_URL` and a Gemini key is all the wiring needed: classification, insight drafting and PRD drafting use `gemini-helium`, embeddings use `gemini-embedding-001` truncated to 768 dimensions. | Free tier with no card, and the same client code works unchanged. The catch is quota: the free tier caps requests per minute, which is why the embedding backfill is batched and paced instead of fired off in one go. |
+| **OpenAI Python SDK** | `>=1.45` | The client for the `openai` and `local` providers, using `beta.chat.completions.parse` for schema-guaranteed structured outputs and `embeddings.create` for vectors. Pointed at Gemini in production and at Ollama / vLLM / LM Studio (`AI_BASE_URL`) locally. | One official, battle-tested SDK covers hosted OpenAI, Gemini's compatible endpoint, and self-hosted compatible servers, with bounded timeouts (`30s` / `45s`) and retries. |
+| **Demo AI Provider** | Custom (`demo_provider.py`) | The fallback when no key is configured: a deterministic classifier, 128-dim semantic concept hash embedder (`blake2b`), insight drafter and 14-section PRD generator. It is what wrote the seeded demo records. | Keeps the app runnable and CI deterministic with zero keys; **always flagged `is_demo=True`**, and live Gemini jobs report `is_demo: false`, so the two are never confused. |
 | **Langfuse (Optional)** | `>=3.0` (`[observability]`) | Optional LLM trace export (`@observe` / `get_client()` OTEL architecture) when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are configured. | Industry-standard open-source LLM observability. Gracefully degrades to a no-op when unconfigured while local DB tables (`ai_jobs`, `ai_traces`) still capture every run. |
 | **OpenAI Agents SDK** | Reference studied (`[agents]` optional) | Studied for structured-output, tracing, and human-approval patterns. | Intentionally **not** forced onto deterministic sequential steps (classification → embedding → clustering → PRD), avoiding unnecessary orchestration latency and nondeterminism. |
 
@@ -220,11 +245,14 @@ Here are the smaller engineering details that make ProductSignal AI behave like 
 - **Why `viewer` RBAC is enforced via a separate FastAPI dependency (`get_writable_workspace_context`):**
   Every read endpoint depends on `get_workspace_context` (checks membership). Every write/mutation endpoint depends on `get_writable_workspace_context` (rejects `viewer` with `403 Forbidden`). Workspace settings & data deletion additionally require `owner`/`admin` or `owner`.
 - **Why `ALLOWED_ORIGINS` and `DEMO_PUBLIC_ENABLED` fail safe in production:**
-  When `APP_ENV=production`, `validate_production_settings()` refuses to start if `SECRET_KEY` is weak/default, `COOKIE_SECURE` is `false`, `DATABASE_URL` is SQLite, or `ALLOWED_ORIGINS` contains `*`/`localhost`. Public deployments hide hardcoded local demo credentials (`NEXT_PUBLIC_DEMO_MODE_HINT=false`) so visitors register their own isolated workspace instead of mutating shared data.
+  When `APP_ENV=production`, `validate_production_settings()` refuses to start if `SECRET_KEY` is weak/default, `COOKIE_SECURE` is `false`, `DATABASE_URL` is SQLite, or `ALLOWED_ORIGINS` contains `*`/`localhost`. Public deployments can hide the hardcoded local demo credentials with `NEXT_PUBLIC_DEMO_MODE_HINT=false`; this deployment keeps the hint on, so the login page offers the demo workspace in one click while visitors who want their own workspace can still register.
 - **Why `TEST_POSTGRES_URL` is separate from `DATABASE_URL`:**
   Unit tests in `conftest.py` set `DATABASE_URL=sqlite:///./test_productsignal.db` for fast isolation. Reading a separate `TEST_POSTGRES_URL` ensures real PostgreSQL tests never accidentally get overridden with SQLite, and `REQUIRE_POSTGRES_TESTS=1` guarantees CI **fails** rather than silently skipping!
 - **Why `productsignal.db` is gitignored and `alembic` runs via `preDeployCommand`:**
   Local databases, `.env` secrets, `.venv`, `node_modules`, `.next`, `*.egg-info`, and test artifacts are excluded from Git. Production sets `AUTO_CREATE_SCHEMA=false` so app startup never silently alters schemas behind an engineer's back.
+- **Why the live embeddings are 768 dimensions:** `gemini-embedding-001` outputs 3072 dimensions by default and can be truncated to 768, 1536 or 3072; Google recommends all three. 768 keeps each stored vector small on a free-tier Postgres, and Google's own MTEB numbers show the drop in quality is small. Because every vector is stored with its `model_name` and `dimensions`, moving to 1536 later lands as a new vector space rather than corrupting the current one.
+- **Why the embedding backfill is batched and paced:** `EMBED_BACKFILL_BATCH = 40` in `pipeline_service.py`, with the comment that Gemini caps both batch size and requests per minute. `run_clustering_pipeline()` embeds one bounded slice, commits, and returns; the caller repeats until nothing is missing. Embedding 109 records therefore takes a few paced calls instead of one burst that the free tier would reject.
+- **Why the same code runs on a laptop and on Vercel:** the provider is chosen by environment (`AI_PROVIDER`, `AI_BASE_URL`, `OPENAI_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`), not by a code branch. The deployed API runs `AI_PROVIDER=openai` against Gemini; a clone with no key falls back to `demo` and still works end to end.
 
 ---
 
@@ -294,6 +322,8 @@ Actual outputs saved in [`evaluations/reports/latest_report.md`](evaluations/rep
 
 > **Honest Disclosure:** These results measure the **deterministic rule-based `demo` provider on synthetic feedback**, **NOT** live LLM generalization. Real customer tickets contain sarcasm, typos, and multi-intent requests. Matching expected labels on 6 synthetic injection cases is a regression check — it does **not** prove comprehensive prompt-injection immunity against arbitrary LLMs.
 
+These numbers describe the `demo` provider only. The live deployment now calls `gemini-helium`, and no accuracy benchmark of that model has been run against this dataset yet, so nothing on this page is a claim about Gemini's quality. Re-running `python -m evaluations.run` with `AI_PROVIDER=openai` and the same held-out split is the next step, and the report format already supports it.
+
 ---
 
 ## Verified CI & Test Results
@@ -314,7 +344,7 @@ Verified locally **and** on GitHub Actions CI run [`52779503401`](https://github
 | Secret scan | **PASSED** | `0` leaked credentials across tracked files |
 | Live AI provider test (`OPENAI_API_KEY` / `AI_BASE_URL`) | **SKIPPED** | No live credentials configured in this environment |
 | Local Docker Compose build | **BLOCKED** | `docker` not installed locally (not needed for native Render deployment) |
-| Live cloud deployment | **BLOCKED** | See [Deployment Status](#deployment-status--native-hosting-guide) below |
+| Live cloud deployment | **LIVE** | Both Vercel projects build from `main`; `/health` and `/ready` answer, and the seeded workspace runs end to end. Details in [Deployment Status](#deployment-status--how-it-is-hosted) |
 
 ---
 
@@ -371,47 +401,44 @@ See [`.env.example`](.env.example) for the complete template:
 | `ALLOWED_ORIGINS` | Comma-separated explicit HTTPS frontend origins (no `*` or `localhost` in prod). | `https://<frontend-url>` |
 | `COOKIE_SECURE` | Sends cookies strictly over HTTPS. Must be `true` in production. | `false` local / `true` prod |
 | `DEMO_PUBLIC_ENABLED` | Controls whether public demo flags are enabled (`false` in prod by default). | `false` in prod |
-| `AI_PROVIDER` | Selects `demo` (local deterministic), `openai`, or `local` (OpenAI-compatible `AI_BASE_URL`). | `demo` |
-| `OPENAI_API_KEY` | Optional OpenAI key (required only when `AI_PROVIDER=openai`). | Blank |
-| `OPENAI_MODEL` | Chat model identifier for live classification/insight/PRD generation. | `gpt-4o-mini` |
-| `EMBEDDING_MODEL` | Embedding model identifier (namespaced by provider to isolate vector spaces). | `text-embedding-3-small` |
-| `EMBEDDING_DIM` | Vector dimension for the `demo` provider (`128` default). | `128` |
-| `AI_BASE_URL` | Optional OpenAI-compatible server URL (e.g., Ollama `http://localhost:11434/v1`). | Blank |
+| `AI_PROVIDER` | Selects `demo` (local deterministic), `openai` (any OpenAI-compatible endpoint, including Gemini), or `local` (Ollama / vLLM via `AI_BASE_URL`). | `demo` locally / `openai` on the live deployment |
+| `OPENAI_API_KEY` | Key for the OpenAI-compatible provider. On the live deployment this holds a Gemini API key. | Blank / Gemini key in production |
+| `OPENAI_MODEL` | Chat model for classification, insight and PRD generation. | `gpt-4o-mini` locally / `gemini-helium` live |
+| `EMBEDDING_MODEL` | Embedding model identifier (namespaced by provider to isolate vector spaces). | `text-embedding-3-small` locally / `gemini-embedding-001` live |
+| `EMBEDDING_DIM` | Vector dimension requested from the provider (`128` for the demo hash embedder, `768` for the live Gemini embeddings). | `128` locally / `768` live |
+| `AI_BASE_URL` | OpenAI-compatible server URL (Ollama `http://localhost:11434/v1` locally, `https://generativelanguage.googleapis.com/v1beta/openai/` on the live deployment). | Blank locally / Gemini endpoint live |
+| `RUN_JOBS_SYNC` | Runs classification inside the request instead of a background task. Required on serverless, where the function ends with the response. | `false` locally / `true` on the live deployment |
 | `LANGFUSE_PUBLIC_KEY` / `SECRET_KEY` / `BASE_URL` | Optional Langfuse v3+ observability credentials. | Blank (optional) |
 | `NEXT_PUBLIC_API_URL` | Leave empty (`""`) in proxy mode so browser hits same-origin `/api/v1/*`. | `""` in prod |
 | `API_PROXY_TARGET` | Runtime backend origin forwarded by `frontend/src/app/api/v1/[...path]/route.ts`. | Backend URL / `hostport` |
 
 ---
 
-## Deployment Status & Native Hosting Guide
+## Deployment Status & How It Is Hosted
 
-**Live public deployment (verified 2026-12-30):** [https://productsignal-web.vercel.app](https://productsignal-web.vercel.app)
+**Live app:** [https://productsignal-web.vercel.app](https://productsignal-web.vercel.app) · **Live API:** [https://productsignal-api.vercel.app](https://productsignal-api.vercel.app)
 
-- **Demo login:** `demo@productsignal.local` / `DemoPassword123!`. The login page shows the same credentials with a one-click **Fill demo credentials** button, so the seeded workspace is reachable without registering.
-- **Seeded workspace:** *Acme SaaS (Synthetic Demo)* — 109 synthetic feedback records, 109 classifications, 109 pgvector embeddings, 11 cosine-similarity themes, 8 evidence-backed insights, 6 RICE-scored feature proposals, 2 versioned PRDs, and 6 Now/Next/Later roadmap items. Everything is labelled synthetic in the UI.
+### How the live deployment is wired
 
-- **Frontend:** Next.js on Vercel (Hobby plan). **API:** FastAPI on Vercel's Python runtime. **Database:** Neon PostgreSQL with `pgvector` (free plan, Singapore region), provisioned through the Vercel Marketplace.
-- The frontend proxies `/api/v1/*` to the API through a catch-all Route Handler, so the browser only ever talks to one HTTPS origin and session cookies stay first-party.
-- Verified on the live deployment: `/health` returns `200`; `/ready` returns `{"status":"ready","database":"ok (postgresql)"}`; and a full flow runs end to end — register → workspace → ingest feedback → classification job completes → themes cluster by cosine similarity → insights generate.
+- **Two Vercel projects, one repo.** Both are Hobby-plan projects connected to `Gunjannnn30/ProductSignal-AI`, each with its own root directory: `frontend/` builds the Next.js app, `backend/` builds the FastAPI app. A push to `main` deploys both; there is no manual upload step.
+- **Database.** Neon Postgres with `pgvector`, free plan, provisioned through the Vercel Marketplace and passed in as `DATABASE_URL`. The API starts with `AUTO_CREATE_SCHEMA=false`; schema changes go through Alembic.
+- **AI.** `AI_PROVIDER=openai` with `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, so the existing OpenAI-compatible client talks to Gemini. `OPENAI_MODEL=gemini-helium`, `EMBEDDING_MODEL=gemini-embedding-001`, `EMBEDDING_DIM=768`. Free tier, no billing account, no card.
+- **Sign-in for reviewers.** The login page has a **Fill demo credentials** button that fills `demo@productsignal.local` / `DemoPassword123!`, so nobody has to register to see a full workspace.
+- **What the endpoints answer right now:** `/health` gives `{"status":"ok","service":"productsignal-ai","ai_provider":"openai"}` and `/ready` gives `{"status":"ready","database":"ok (postgresql)","ai_provider":"openai","langfuse_enabled":false}`.
 
-Honest limitations of this deployment:
+### Honest limits of this deployment
 
-- **Demo AI mode.** `AI_PROVIDER=demo`, so classification and insights come from deterministic local fixtures, not an LLM. The UI labels this. Setting `OPENAI_API_KEY` (and `AI_PROVIDER=openai`) enables real model calls.
-- **Synchronous jobs.** Vercel functions end after the response, so `RUN_JOBS_SYNC=true` runs classification inline instead of in a background task.
-- **Upload cap.** The frontend proxy rejects request bodies above 6 MB, so CSV imports must stay under the app's 5 MB limit.
-- **Cold starts.** The Neon free plan scales to zero after ~5 minutes idle, so the first request after a quiet period takes a few seconds.
-- **Auto-deploy on push (enabled 2026-12-30).** Both Vercel projects are connected to `Gunjannnn30/ProductSignal-AI` with per-project root directories (`frontend/` for the web app, `backend/` for the API), so a push to `main` deploys both. Verified by triggering a git-source deployment of each project: both reached `READY` and kept their existing `*.vercel.app` aliases.
+- **Jobs run inline, not in a worker.** Vercel functions end when the response ends, so `RUN_JOBS_SYNC=true` runs classification inside the request. A large import means one long request rather than a background queue.
+- **6 MB upload ceiling.** The frontend proxy rejects bodies above 6 MB, which leaves the app's own 5 MB CSV limit as the real bound.
+- **Cold starts.** The Neon free plan scales to zero when idle, so the first request after a quiet spell takes a few seconds while the database wakes up.
+- **Free-tier AI rate limits.** Gemini's free tier caps requests per minute, and embeddings are the tight one: the pipeline embeds a bounded slice per call and the rest is filled in paced follow-up calls, so a large backfill is slow on purpose.
+- **Free-tier data terms.** On the Gemini free tier Google states that submitted content may be used to improve its products. That is fine for synthetic demo data and not fine for real customer feedback, so a paid tier is the right call before pointing this at real tickets.
+- **No vector index yet.** Similarity search scans the workspace's rows; that is fine at 109 records and needs an HNSW index at scale.
+- **Langfuse is not configured** on the live deployment (`langfuse_enabled: false`), so traces live in the `ai_jobs` and `ai_traces` tables only.
 
+### Self-hosting somewhere else
 
-- **Railway check (2026-12-30):** Connected account `@gunjannnn30` already holds **2 existing projects** (`self-correcting-retrieval`, `rampart`). Railway returned:
-  > `Free plan resource provision limit exceeded. Please upgrade to provision more resources!`
-  No existing projects were modified or deleted, and no paid upgrades were performed without approval.
-- **Render Blueprint (recommended native option — no Docker required):**
-  1. Go to [Render Dashboard](https://dashboard.render.com/) → **New → Blueprint** → connect `Gunjannnn30/ProductSignal-AI` (uses [`render.yaml`](render.yaml)).
-  2. Review and approve plan tiers (`basic-256mb` Postgres, `starter` Python & Node services — adjust to match your account).
-  3. Set `ALLOWED_ORIGINS` on `productsignal-api` to your exact HTTPS frontend URL.
-  4. Enable `pgvector` once in the Render PSQL shell: `CREATE EXTENSION IF NOT EXISTS vector;`
-  5. Detailed backup & rollback steps live in [`docs/deployment.md`](docs/deployment.md).
+[`render.yaml`](render.yaml) is still a working Render Blueprint (managed Postgres 16, a Python service, a Node service), and the Dockerfiles under `backend/` and `frontend/` build non-root multi-stage images for anything else. Steps and rollback notes are in [`docs/deployment.md`](docs/deployment.md). Railway was tried on 30 December 2026 and refused with a free-plan resource limit, so it is not part of this deployment.
 
 ---
 
@@ -432,13 +459,55 @@ Honest limitations of this deployment:
 
 ---
 
+## Skills This Project Demonstrates
+
+Each line here is something the code in this repository actually does, not a topic I have read about.
+
+**AI engineering**
+- Calling an LLM through an OpenAI-compatible API, including pointing the same client at Gemini (`AI_BASE_URL`) with no code fork.
+- Structured output: constraining model responses to Pydantic schemas (`ClassificationStructuredOutput`) so the app never parses free text.
+- Embeddings: generating vectors, controlling output dimension (768), and keeping each model's vectors in its own namespace.
+- Clustering: greedy cosine-centroid clustering with a tunable threshold, plus manual merge and split.
+- Prompt-injection defence: `<untrusted_feedback>` delimiters, enum-constrained outputs, and adversarial regression cases in the eval set.
+- Grounding: verbatim substring verification of every quoted customer excerpt, with a deterministic fallback when the model paraphrases.
+- Cost and latency telemetry: per-call traces in `ai_traces`, job records in `ai_jobs`, correction-rate tracking, optional Langfuse export.
+
+**Backend**
+- FastAPI service design: typed request/response models, dependency-injected auth and workspace context, consistent error handling.
+- SQLAlchemy 2.x ORM with a custom `TypeDecorator` for pgvector columns, plus Alembic migrations for schema changes.
+- PostgreSQL with `pgvector`: storing vectors beside relational rows and filtering by workspace, model and dimension in one query.
+- Auth: bcrypt password hashing, revocable session tokens, HttpOnly cookies, double-submit CSRF with constant-time comparison.
+- Multi-tenancy: every query scoped by `workspace_id`, with tests that try to cross the boundary.
+- RBAC: `owner` / `admin` / `member` / `viewer`, with write routes gated on a separate dependency.
+- Data hygiene: SHA-256 deduplication, CSV formula-injection neutralisation, upload limits, redacted logging.
+
+**Frontend**
+- Next.js 15 App Router with React 19 and TypeScript in strict mode.
+- A runtime catch-all proxy route that keeps cookies first-party and hides the API origin from the browser.
+- Tailwind v4 with light and dark themes, Recharts for analytics, accessible empty and error states.
+
+**Testing and delivery**
+- pytest suites covering auth, CSRF, isolation, RBAC, RICE maths, PRD versioning and reclustering behaviour.
+- A real pgvector integration test against `pgvector/pgvector:pg16`, with `REQUIRE_POSTGRES_TESTS=1` so CI fails instead of skipping.
+- Playwright end-to-end run of the full journey against a production build.
+- Vitest and React Testing Library for components; ESLint and `tsc --noEmit` in CI.
+- GitHub Actions with three jobs (backend, frontend, e2e) and a Postgres service container.
+- Deploying a two-service app to Vercel with per-project root directories, Neon Postgres via the Marketplace, and automatic deploys on push to `main`.
+
+**Product management**
+- Writing a PRD, personas, competitor analysis, metrics definitions, a decision log, a case study and a pilot plan, and keeping them consistent with the shipped software.
+- RICE prioritisation with editable inputs and saved score history.
+- Separating observed facts from AI suggestions in every insight, and requiring human approval before a PRD or roadmap item moves.
+
+---
+
 ## Frequently Asked Questions (FAQ)
 
-### 1. Does ProductSignal AI require a paid OpenAI API key to run?
-**No.** By default `AI_PROVIDER=demo` runs deterministic local classification, 128-dim semantic hash embeddings, evidence-grounded insight drafting, and 14-section PRD generation with zero API cost. You can switch to `openai` or a local OpenAI-compatible server (like Ollama/vLLM) anytime via environment variables.
+### 1. Does ProductSignal AI require a paid API key to run?
+**No, and the live site does not use one.** Production runs on Gemini's free tier, through its OpenAI-compatible endpoint, with no billing account and no card. A local clone with no key at all falls back to `AI_PROVIDER=demo`, which runs deterministic local classification, 128-dim hash embeddings, insight drafting and PRD generation. Pointing it at a paid model or a local Ollama/vLLM server is an environment change, not a code change.
 
-### 2. Are demo outputs pretending to be real LLM responses?
-**No.** Every demo record and prediction carries `is_demo_output=True`, displays an explicit **Demo AI Mode Active** / **Demo Output** badge in the UI, and labels the checked-in evaluation report as deterministic rule-based results.
+### 2. Is the AI on the live site real, or is it demo output?
+**Real.** The deployed API reports `ai_provider: openai` pointed at Gemini, and its job records carry `provider: openai`, `model: gemini-helium`, `is_demo: false`. Demo mode still exists as the fallback when no key is configured: those records carry `is_demo_output=True` and a **Demo Output** badge in the UI. The 109 seeded records are demo output, because the deterministic provider wrote them when the workspace was created; anything you classify or generate on the live app now comes back from Gemini.
 
 ### 3. Why build a custom pipeline instead of LangGraph or multi-agent graphs?
 The workflow here (validate → classify → embed → cluster → draft) is a well-defined **deterministic sequence**. Using typed services with Pydantic validation keeps latency predictable, retries bounded, errors debuggable, and unit tests 100% deterministic — avoiding unnecessary multi-agent overhead where dynamic tool-calling loops aren't needed.
@@ -473,21 +542,36 @@ Because strong **AI Product Managers and Technical PMs** bridge user problem fra
 ### 13. Have you run real user interviews or a production pilot yet?
 **No.** Zero real interviews or external pilot users are claimed anywhere in this repository. All seeded data is clearly marked **synthetic**, and `product/user-research.md` + `product/pilot-plan.md` are prepared for a real 5–10 startup user pilot next.
 
-### 14. How do I switch to live OpenAI or a local Ollama model?
-Set `AI_PROVIDER=openai` + `OPENAI_API_KEY=<key>` (or `AI_PROVIDER=local` + `AI_BASE_URL=http://localhost:11434/v1`) in `.env`, then explicitly toggle **Authorize external AI provider** inside **Workspace Settings** for any workspace whose feedback you consent to sending externally. Embeddings are automatically isolated per `provider/model_name`.
+### 14. How do I point it at Gemini, OpenAI, or a local Ollama model?
+For Gemini: `AI_PROVIDER=openai`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `OPENAI_API_KEY=<gemini key>`, `OPENAI_MODEL=gemini-helium`, `EMBEDDING_MODEL=gemini-embedding-001`, `EMBEDDING_DIM=768`. For OpenAI, drop `AI_BASE_URL` and use an OpenAI model name. For a local model, `AI_PROVIDER=local` with `AI_BASE_URL=http://localhost:11434/v1`. Either way, toggle **Authorize external AI provider** in **Workspace Settings** for any workspace whose feedback may leave your machine, and remember that embeddings are isolated per `provider/model_name`, so a model switch creates a new vector space rather than mixing old and new vectors.
 
 ### 15. How do I scale this beyond a small startup MVP?
 Key next steps: swap in-memory rate limiting for Redis, replace FastAPI `BackgroundTasks` with a distributed queue (Arq/Celery + Redis), add HNSW vector indexes on fixed-dimension per-model embedding tables for 100k+ records, add OIDC/SAML SSO, and connect read-only Zendesk/Intercom/Slack ingestion with two-way Linear/Jira sync.
+
+### 16. What model is the live site actually calling, and how do you know?
+The API's `/health` and `/ready` endpoints report `ai_provider: openai`, which is the OpenAI-compatible client, and `/api/v1/ai/metrics` reports `configured_provider: openai`, `configured_model: gemini-helium`. Individual job records show `provider: openai`, `model: gemini-helium`, `is_demo: false`. That is the app reporting on itself, not a label in the README.
+
+### 17. Why is the first page load after a quiet spell slow?
+The Neon free plan scales its database to zero when nobody is using it. The first request has to wake it, which takes a few seconds. Everything after that is normal speed until it idles out again.
+
+### 18. How did 109 records get embedded on a free tier?
+In slices. `run_clustering_pipeline()` embeds at most `EMBED_BACKFILL_BATCH` (40) records per call, commits, and returns, and the caller repeats until nothing is missing. Gemini's free tier caps requests per minute, so firing 109 embeddings at once would have been rejected. The pacing is deliberate.
+
+### 19. If I upload a large CSV, what happens?
+It runs inside one request, because serverless functions cannot keep a background worker alive. The proxy also caps request bodies at 6 MB and the app caps CSVs at 5 MB, so very large files need splitting or a self-hosted deployment with a real worker.
 
 ---
 
 ## Known Limitations & Roadmap
 
-1. **Public deployment pending hosting capacity/approval:** Render Blueprint ready; Railway free plan hit its 2-project cap.
-2. **Live LLM & Langfuse benchmarks pending credentials:** Verified end-to-end with deterministic demo mode; live `test_live_provider.py` passes once keys are supplied.
-3. **CSV-only ingestion in MVP:** Direct Zendesk, Intercom, HubSpot, Slack, and Linear connectors are scoped for Version 2.
-4. **Single-process rate limiting & background jobs:** Designed for MVP simplicity; migrate to Redis + worker queue for multi-instance scale.
-5. **No real pilot users yet:** Ready to run with 5–10 startup users using [`product/pilot-plan.md`](product/pilot-plan.md).
+1. **Jobs run inline on serverless.** `RUN_JOBS_SYNC=true` keeps classification inside the request because Vercel functions end with the response. A queue plus a worker (Arq or Celery on Redis) is the fix, and it is not built.
+2. **Gemini free tier shapes the design.** Requests per minute are capped, so embedding backfills are batched and paced, and on the free tier Google states submitted content may be used to improve its products. Real customer feedback needs a paid tier first.
+3. **Live AI quality is unbenchmarked.** The held-out evaluation scores the deterministic demo provider. `gemini-helium` has not been run against that split yet.
+4. **Neon free plan cold starts.** The database scales to zero when idle, so the first request after a quiet spell is slow.
+5. **No vector index yet.** Cosine similarity scans the workspace's rows, which is fine at 109 records and needs HNSW at scale.
+6. **CSV-only ingestion.** Direct Zendesk, Intercom, HubSpot, Slack and Linear connectors are scoped for a later version.
+7. **In-process rate limiting.** Single-process only; multi-instance deployment needs Redis.
+8. **No real pilot users.** The product docs are ready for a 5–10 user pilot ([`product/pilot-plan.md`](product/pilot-plan.md)); nobody outside this project has used it yet.
 
 ---
 
