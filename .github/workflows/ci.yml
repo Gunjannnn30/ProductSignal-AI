@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: productsignal
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: productsignal_ci
+        options: >-
+          --health-cmd "pg_isready -U productsignal -d productsignal_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      AI_PROVIDER: demo
+      RUN_JOBS_SYNC: "true"
+      SECRET_KEY: ci-only-secret-key-not-for-production
+      DATABASE_URL: postgresql+psycopg://productsignal:ci_password@localhost:5432/productsignal_ci
+      TEST_POSTGRES_URL: postgresql+psycopg://productsignal:ci_password@localhost:5432/productsignal_ci
+      REQUIRE_POSTGRES_TESTS: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./backend[dev]"
+
+      - name: Lint backend (ruff)
+        run: ruff check backend/app backend/tests evaluations
+
+      - name: Run database migration check on pgvector Postgres
+        run: |
+          cd backend
+          alembic upgrade head
+
+      - name: Run backend unit tests (SQLite isolated)
+        run: pytest backend/tests -v -m "not pgvector and not live_ai"
+
+      - name: Run required PostgreSQL + pgvector integration suite
+        run: pytest backend/tests/test_pgvector_integration.py -v -m pgvector
+
+      - name: Run reproducible evaluation scripts
+        run: |
+          python -m evaluations.run
+          python -m evaluations.report
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Component tests (Vitest)
+        run: npm test
+
+      - name: Production build (same-origin runtime proxy mode)
+        env:
+          NEXT_PUBLIC_API_URL: ""
+        run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+
+    env:
+      AI_PROVIDER: demo
+      RUN_JOBS_SYNC: "true"
+      DATABASE_URL: sqlite:///./ci_e2e.db
+      RATE_LIMIT_AUTH_PER_MINUTE: "500"
+      API_PROXY_TARGET: http://127.0.0.1:8000
+      NEXT_PUBLIC_API_URL: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install backend & frontend dependencies
+        run: |
+          pip install -e "./backend"
+          cd frontend && npm ci && npx playwright install --with-deps chromium
+
+      - name: Build Next.js production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Run Playwright full product workflow E2E
+        run: |
+          uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 &
+          BACK_PID=$!
+          (cd frontend && npm run start -- -p 3000 -H 127.0.0.1) &
+          FRONT_PID=$!
+          trap "kill $BACK_PID $FRONT_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8000/ready && curl -sf http://127.0.0.1:3000/login; then
+              break
+            fi
+            sleep 1
+          done
+
+          cd frontend && npx playwright test --reporter=list
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/test-results
+            frontend/playwright-report
+          retention-days: 7

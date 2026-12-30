@@ -1,0 +1,59 @@
+[project]
+name = "productsignal-backend"
+version = "1.0.0"
+description = "Backend API and AI intelligence pipeline for ProductSignal AI"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn[standard]>=0.30.0,<1.0.0",
+    "pydantic>=2.8.0,<3.0.0",
+    "pydantic-settings>=2.4.0,<3.0.0",
+    "email-validator>=2.2.0,<3.0.0",
+    "sqlalchemy>=2.0.32,<3.0.0",
+    "alembic>=1.13.2,<2.0.0",
+    "pgvector>=0.3.2,<1.0.0",
+    "psycopg[binary]>=3.2.0,<4.0.0",
+    "bcrypt>=4.2.0,<5.0.0",
+    "python-multipart>=0.0.9,<1.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "numpy>=1.26.4,<3.0.0",
+    "openai>=1.45.0,<2.0.0",
+]
+
+[project.optional-dependencies]
+agents = [
+    "openai-agents>=0.0.14",
+]
+observability = [
+    "langfuse>=3.0.0",
+]
+dev = [
+    "pytest>=8.3.0,<9.0.0",
+    "pytest-asyncio>=0.24.0,<1.0.0",
+    "ruff>=0.6.0,<1.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", ".."]
+asyncio_mode = "auto"
+markers = [
+    "pgvector: integration tests requiring a live PostgreSQL database with pgvector enabled",
+    "live_ai: opt-in tests calling a configured live OpenAI or local AI endpoint",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008", "E501"]
