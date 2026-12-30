@@ -141,10 +141,16 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 ),
             )
         t0 = perf_counter()
-        response = self.client.embeddings.create(
-            model=self._raw_embedding_model_name, input=texts, timeout=30.0
-        )
-        vectors = [list(item.embedding) for item in response.data]
+        # Gemini's OpenAI-compatible endpoint rejects batches over 100 inputs, so embed in chunks.
+        vectors: list[list[float]] = []
+        in_tok: int | None = None
+        for start in range(0, len(texts), 100):
+            response = self.client.embeddings.create(
+                model=self._raw_embedding_model_name, input=texts[start : start + 100], timeout=60.0
+            )
+            vectors.extend(list(item.embedding) for item in response.data)
+            if response.usage and response.usage.prompt_tokens:
+                in_tok = (in_tok or 0) + response.usage.prompt_tokens
         if len(vectors) != len(texts):
             raise ValueError(
                 f"Embedding provider returned {len(vectors)} vector(s) for {len(texts)} input(s)."
@@ -152,7 +158,6 @@ class OpenAICompatibleProvider(BaseAIProvider):
         expected_dim = len(vectors[0])
         if expected_dim == 0 or any(len(v) != expected_dim for v in vectors):
             raise ValueError("Embedding provider returned empty or mismatched vector dimensions.")
-        in_tok = response.usage.prompt_tokens if response.usage else None
         return EmbeddingResult(
             vectors=vectors,
             meta=ProviderMeta(
