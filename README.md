@@ -5,7 +5,7 @@
 > **An end-to-end AI-powered product intelligence platform that transforms raw, messy customer feedback into structured classifications, semantic themes, evidence-backed product insights, transparent RICE feature priorities, editable versioned PRDs, and persisted product roadmaps.**
 
 - **GitHub Repository:** [https://github.com/Gunjannnn30/ProductSignal-AI](https://github.com/Gunjannnn30/ProductSignal-AI)
-- **Live Public Deployment:** [productsignal-web.vercel.app](https://productsignal-web.vercel.app) — Next.js frontend + FastAPI API on Vercel, PostgreSQL with `pgvector` on Neon (free tier, demo AI mode). See [Deployment Status](#deployment-status--native-hosting-guide).
+- **Live Public Deployment:** [productsignal-web.vercel.app](https://productsignal-web.vercel.app) — Next.js frontend + FastAPI API on Vercel, PostgreSQL with `pgvector` on Neon (free tier, demo AI mode), pre-loaded with a seeded synthetic demo workspace. See [Deployment Status](#deployment-status--native-hosting-guide).
 - **Author:** Gunjan Jain — Computer Science Undergraduate specializing in AI & Data Science
 - **Target Roles:** Generative AI Developer · Applied AI Engineer · Technical Product Manager · AI Product Manager
 
@@ -387,6 +387,9 @@ See [`.env.example`](.env.example) for the complete template:
 
 **Live public deployment (verified 2026-12-30):** [https://productsignal-web.vercel.app](https://productsignal-web.vercel.app)
 
+- **Demo login:** `demo@productsignal.local` / `DemoPassword123!`. The login page shows the same credentials with a one-click **Fill demo credentials** button, so the seeded workspace is reachable without registering.
+- **Seeded workspace:** *Acme SaaS (Synthetic Demo)* — 109 synthetic feedback records, 109 classifications, 109 pgvector embeddings, 11 cosine-similarity themes, 8 evidence-backed insights, 6 RICE-scored feature proposals, 2 versioned PRDs, and 6 Now/Next/Later roadmap items. Everything is labelled synthetic in the UI.
+
 - **Frontend:** Next.js on Vercel (Hobby plan). **API:** FastAPI on Vercel's Python runtime. **Database:** Neon PostgreSQL with `pgvector` (free plan, Singapore region), provisioned through the Vercel Marketplace.
 - The frontend proxies `/api/v1/*` to the API through a catch-all Route Handler, so the browser only ever talks to one HTTPS origin and session cookies stay first-party.
 - Verified on the live deployment: `/health` returns `200`; `/ready` returns `{"status":"ready","database":"ok (postgresql)"}`; and a full flow runs end to end — register → workspace → ingest feedback → classification job completes → themes cluster by cosine similarity → insights generate.
@@ -397,7 +400,7 @@ Honest limitations of this deployment:
 - **Synchronous jobs.** Vercel functions end after the response, so `RUN_JOBS_SYNC=true` runs classification inline instead of in a background task.
 - **Upload cap.** The frontend proxy rejects request bodies above 6 MB, so CSV imports must stay under the app's 5 MB limit.
 - **Cold starts.** The Neon free plan scales to zero after ~5 minutes idle, so the first request after a quiet period takes a few seconds.
-- **No git auto-deploy.** Both Vercel projects deploy manually; connect the repository with `vercel git connect` to deploy on push.
+- **Auto-deploy on push (enabled 2026-12-30).** Both Vercel projects are connected to `Gunjannnn30/ProductSignal-AI` with per-project root directories (`frontend/` for the web app, `backend/` for the API), so a push to `main` deploys both. Verified by triggering a git-source deployment of each project: both reached `READY` and kept their existing `*.vercel.app` aliases.
 
 
 - **Railway check (2026-12-30):** Connected account `@gunjannnn30` already holds **2 existing projects** (`self-correcting-retrieval`, `rampart`). Railway returned:
