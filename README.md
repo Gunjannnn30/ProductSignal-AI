@@ -5,7 +5,7 @@
 > **An end-to-end AI-powered product intelligence platform that transforms raw, messy customer feedback into structured classifications, semantic themes, evidence-backed product insights, transparent RICE feature priorities, editable versioned PRDs, and persisted product roadmaps.**
 
 - **GitHub Repository:** [https://github.com/Gunjannnn30/ProductSignal-AI](https://github.com/Gunjannnn30/ProductSignal-AI)
-- **Live Public Deployment:** *Blocked — see [Deployment Status](#deployment-status) below (Render Blueprint ready at [`render.yaml`](render.yaml); Railway free-plan project limit reached).*
+- **Live Public Deployment:** [productsignal-web.vercel.app](https://productsignal-web.vercel.app) — Next.js frontend + FastAPI API on Vercel, PostgreSQL with `pgvector` on Neon (free tier, demo AI mode). See [Deployment Status](#deployment-status--native-hosting-guide).
 - **Author:** Gunjan Jain — Computer Science Undergraduate specializing in AI & Data Science
 - **Target Roles:** Generative AI Developer · Applied AI Engineer · Technical Product Manager · AI Product Manager
 
@@ -384,6 +384,21 @@ See [`.env.example`](.env.example) for the complete template:
 ---
 
 ## Deployment Status & Native Hosting Guide
+
+**Live public deployment (verified 2026-12-30):** [https://productsignal-web.vercel.app](https://productsignal-web.vercel.app)
+
+- **Frontend:** Next.js on Vercel (Hobby plan). **API:** FastAPI on Vercel's Python runtime. **Database:** Neon PostgreSQL with `pgvector` (free plan, Singapore region), provisioned through the Vercel Marketplace.
+- The frontend proxies `/api/v1/*` to the API through a catch-all Route Handler, so the browser only ever talks to one HTTPS origin and session cookies stay first-party.
+- Verified on the live deployment: `/health` returns `200`; `/ready` returns `{"status":"ready","database":"ok (postgresql)"}`; and a full flow runs end to end — register → workspace → ingest feedback → classification job completes → themes cluster by cosine similarity → insights generate.
+
+Honest limitations of this deployment:
+
+- **Demo AI mode.** `AI_PROVIDER=demo`, so classification and insights come from deterministic local fixtures, not an LLM. The UI labels this. Setting `OPENAI_API_KEY` (and `AI_PROVIDER=openai`) enables real model calls.
+- **Synchronous jobs.** Vercel functions end after the response, so `RUN_JOBS_SYNC=true` runs classification inline instead of in a background task.
+- **Upload cap.** The frontend proxy rejects request bodies above 6 MB, so CSV imports must stay under the app's 5 MB limit.
+- **Cold starts.** The Neon free plan scales to zero after ~5 minutes idle, so the first request after a quiet period takes a few seconds.
+- **No git auto-deploy.** Both Vercel projects deploy manually; connect the repository with `vercel git connect` to deploy on push.
+
 
 - **Railway check (2026-12-30):** Connected account `@gunjannnn30` already holds **2 existing projects** (`self-correcting-retrieval`, `rampart`). Railway returned:
   > `Free plan resource provision limit exceeded. Please upgrade to provision more resources!`
